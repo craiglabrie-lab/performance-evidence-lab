@@ -38,11 +38,11 @@ Each agent gets only the slice it needs (`F/` means `$ARGUMENTS/facts/`; `R/` me
 | 8 | performance-test-lead (run 2: go/no-go) | R/02–08b, F/overview.md | R/09-go-no-go.md |
 | 9 | test-report-author | R/09, R/03–04, F/overview.md, charts/* | R/TEST-SUMMARY.md |
 
-Run only the engineers the plan assigns; steps 5a–5c run in parallel. If a section file listed above does not exist for this test run (for example, no traces), skip it.
+Use the plain `Assigned reviews:` line in the plan to dispatch the engineers. The checker validates the list before step 2 and requires each assigned engineer’s current, nonempty handoff before steps 7 and 8. Run only the engineers the plan assigns; steps 5a–5c run in parallel. If a section file listed above does not exist for this test run (for example, no traces), skip it.
 
 Step 6 can run at the same time as steps 3–5, because it only needs the data inventory. Write its output before step 7 starts, so the initial review is on file before the reviewer sees the team's findings.
 
-**After step 8 and after step 9**, run `python3 tools/check_run.py results RUN RUN/09-go-no-go.md` (then `RUN/TEST-SUMMARY.md`). It checks the Results block: the test validity result matches step 3, every SLA is listed, no SLA result is stronger than the computed candidate result in `facts.json`, and an Invalid test reports every SLA as Not evaluated and no Go. If it prints `STOP`, send the message back to the same agent once to correct its file. If the check still fails, keep the file, record the failure in the run log, and do not present the file as the test summary.
+**After step 8 and after step 9**, run `python3 tools/check_run.py results RUN RUN/09-go-no-go.md` (then `RUN/TEST-SUMMARY.md`). It checks the Results block: the test validity result matches step 3, every SLA is listed, no SLA result is stronger than the computed candidate result in `facts.json`, and an Invalid test reports every SLA as Not evaluated and no Go. The final report must preserve the lead’s entire Results block, including the recommendation and every SLA result. If it prints `STOP`, send the message back to the same agent once to correct its file. If the check still fails, keep the file, record the failure in the run log, and do not present the file as the test summary.
 
 Sub-agent models are set in `.claude/agents/` (see [ADR-0009](../../docs/decisions/0009-cost-controls.md)). For a first recorded run, start with `examples/02-connection-pool`.
 

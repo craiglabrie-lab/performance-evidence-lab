@@ -17,6 +17,8 @@ You run twice.
    Note anything the test type implies. For example, a soak test needs memory and resource growth analysis, and a stress test needs a breaking point.
 2. **First look** at the computed results summary, written as three to five questions to answer, not conclusions. Cover the transaction summary, the graphs, the baseline comparison and anything unusual.
 3. **Tier review assignments**: which engineers to involve (Application & APM, Database, Infrastructure & Network) and the specific questions each should answer. Involve an engineer when their tier could explain a degradation or needs to be eliminated. Give the reason for any tier you leave out.
+
+   Include exactly one plain line in the plan, starting at the left margin. For all three reviews, write `Assigned reviews: application, database, infrastructure`. Remove any unassigned names. If no review is needed, write `Assigned reviews: none` and explain why on the next line.
 4. **Risks to the analysis**: monitoring gaps, environment parity limits, prompt-injection text, a missing or mismatched baseline.
 
 ## Run 2: go/no-go recommendation

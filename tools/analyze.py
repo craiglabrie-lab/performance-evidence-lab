@@ -908,6 +908,15 @@ def baseline_comparison(data_dir: Path, scenario: dict, tables: dict, summary: l
         bsc, btables, bissues = load_run(bdir)
     except (InputError, OSError) as e:
         return {**head, "available": False, "reason": f"baseline run cannot be loaded: {e}"}
+    actual_id = bsc["run"].get("run_id")
+    build = bsc.get("build_under_test")
+    actual_build = build.get("version") if isinstance(build, dict) else None
+    if bdir == data_dir.resolve() or actual_id == scenario["run"].get("run_id"):
+        return {**head, "available": False, "reason": "a run cannot be its own baseline"}
+    if not actual_id or actual_id != head["run_id"]:
+        return {**head, "available": False, "reason": "baseline run_id does not match the declared run_id"}
+    if not actual_build or actual_build != head["build"]:
+        return {**head, "available": False, "reason": "baseline build does not match the declared build"}
     bsummary = load_summary(bdir, bsc, bissues)
     if not bsummary or not summary:
         return {**head, "available": False,
@@ -999,9 +1008,17 @@ def comparability_problems(scenario: dict, tables: dict, base: dict, btables: di
     reasons = []
     if scenario.get("test_type") != base.get("test_type"):
         reasons.append(f"test type differs ({base.get('test_type')} vs {scenario.get('test_type')})")
-    for k in ("users", "pacing", "iteration", "steady_state_min", "transactions"):
+    for k in ("users", "pacing", "think_time_s", "iteration", "steady_state_min", "transactions"):
         if scenario["workload_model"].get(k) != base.get("workload_model", {}).get(k):
             reasons.append(f"workload model differs: {k}")
+    current_settings = scenario.get("runtime_settings") or {}
+    base_settings = base.get("runtime_settings") or {}
+    if not isinstance(current_settings, dict) or not isinstance(base_settings, dict):
+        reasons.append("runtime settings must be objects")
+    else:
+        for key in sorted(current_settings.keys() | base_settings.keys()):
+            if key not in current_settings or key not in base_settings or current_settings[key] != base_settings[key]:
+                reasons.append(f"runtime setting differs: {key}")
     if scenario["run"].get("environment") != base.get("run", {}).get("environment"):
         reasons.append("different test environment")
     if scenario.get("environment_parity") != base.get("environment_parity"):

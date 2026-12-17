@@ -84,6 +84,27 @@ def init(test_dir: Path) -> Path:
     return run_dir
 
 
+REVIEW_FILES = {
+    "application": "05-application-apm.md",
+    "database": "06-database.md",
+    "infrastructure": "07-infrastructure-network.md",
+}
+
+
+def assigned_reviews(run_dir: Path) -> list[str]:
+    plan = run_dir / "01-analysis-plan.md"
+    lines = [line.strip() for line in plan.read_text().splitlines()
+             if line.strip().startswith("Assigned reviews:")]
+    if len(lines) != 1:
+        raise CheckFailed("01-analysis-plan.md needs exactly one 'Assigned reviews:' line")
+    names = [name.strip() for name in lines[0].split(":", 1)[1].split(",")]
+    if names == ["none"]:
+        return []
+    if len(set(names)) != len(names) or any(name not in REVIEW_FILES for name in names):
+        raise CheckFailed("Assigned reviews must list application, database, infrastructure or none")
+    return [REVIEW_FILES[name] for name in names]
+
+
 def ready(run_dir: Path, step: int) -> None:
     if step not in REQUIRES:
         raise CheckFailed(f"unknown step {step}")
@@ -91,12 +112,23 @@ def ready(run_dir: Path, step: int) -> None:
         raise CheckFailed(f"{run_dir} is not a run folder created by 'check_run.py init'")
     facts_time = (test_folder(run_dir) / "facts.json").stat().st_mtime
     problems = []
-    for name in REQUIRES[step]:
+
+    def check_file(name: str) -> None:
         p = run_dir / name
-        if not p.exists() or not p.read_text().strip():
+        if not p.is_file() or not p.read_text().strip():
             problems.append(f"{name} is missing or empty")
         elif p.stat().st_mtime < facts_time:
             problems.append(f"{name} is older than facts.json (stale)")
+
+    for name in REQUIRES[step]:
+        check_file(name)
+    if step in (7, 8):
+        check_file("01-analysis-plan.md")
+    if step in (2, 7, 8) and not problems:
+        reviews = assigned_reviews(run_dir)
+        if step in (7, 8):
+            for name in reviews:
+                check_file(name)
     if problems:
         raise CheckFailed(f"step {step} cannot start: " + "; ".join(problems))
     if step >= 4:
@@ -104,6 +136,8 @@ def ready(run_dir: Path, step: int) -> None:
 
 
 def results_block(text: str) -> dict:
+    if len(re.findall(r"^## Results block[ \t]*$", text, re.M)) > 1:
+        raise CheckFailed("duplicate Results block")
     m = re.search(r"^## Results block\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     if not m:
         raise CheckFailed("no '## Results block' section")
@@ -112,6 +146,8 @@ def results_block(text: str) -> dict:
         line = line.strip().strip("`").lstrip("-* ").strip()
         kv = re.match(r"^(Test validity|Go/no-go|SLA-[\w.-]+):\s*(.+?)\s*$", line)
         if kv:
+            if kv.group(1) in block:
+                raise CheckFailed(f"duplicate {kv.group(1)} in Results block")
             block[kv.group(1)] = kv.group(2).rstrip(".")
     return block
 
@@ -137,6 +173,12 @@ def results(run_dir: Path, file: Path) -> None:
         problems.append(f"Go/no-go '{gng}' is not one of {', '.join(GO_NO_GO)}")
     elif val == "Invalid" and gng.startswith("Go"):
         problems.append("the test is Invalid, so the recommendation cannot be a Go")
+    if file.name == "TEST-SUMMARY.md":
+        lead = run_dir / "09-go-no-go.md"
+        if not lead.is_file():
+            problems.append("09-go-no-go.md is missing")
+        elif block != results_block(lead.read_text()):
+            problems.append("Results block must match 09-go-no-go.md exactly")
     if problems:
         raise CheckFailed(f"{file.name}: " + "; ".join(problems))
 
