@@ -15,3 +15,13 @@
 | Independent evaluation | Authorized, anonymized real results analyzed and scored by an experienced performance engineer | Needs data access |
 
 Every statement about how well the workflow performs is backed by recorded runs.
+
+## Priorities from the December 17 review
+
+1. **Correctness (PEL-09 through PEL-12).** Check that the final report preserves the lead’s results, verify baseline identity, require assigned tier reviews and compare think time and runtime settings. Regression coverage is in [test_review_controls.py](../../tests/test_review_controls.py).
+2. **Recorded runs.** Run 02 and then 01. Publish handoffs, disagreements, recommendations, reports, misses, elapsed time, tokens and cost.
+3. **Scoring.** Pilot a 100-point rubric covering validity (20), SLAs (15), bottleneck identification (20), evidence (15), cause classification (10), remediation (10) and release advice (10). Flag fabricated measurements, approval based on invalid evidence, unsupported confirmed causes and reversed decisions as automatic failures.
+4. **Blind scenarios.** Start with two load peaks separated by a recovery period. Follow with authentication, OAuth, endurance, infrastructure consolidation and regional API scenarios. Use fictional systems and keep answers separate.
+5. **Controlled comparison.** Compare one prompt, three agents and nine agents on identical inputs. Measure accuracy, unsupported claims, time, tokens and cost.
+6. **README.** Lead with the release question, a completed report and measured results. Link to the workflow and reproduction steps.
+7. **Import adapter.** Start with authorized LoadRunner Enterprise exports or JMeter JTL if those exports are unavailable. Check transaction, Vuser, error and monitoring coverage.
